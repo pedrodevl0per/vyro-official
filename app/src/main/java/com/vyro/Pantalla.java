@@ -15,7 +15,6 @@ import java.lang.reflect.Method;
 import java.util.concurrent.*;
 import rikka.shizuku.Shizuku;
 
-/** Una app externa en una pantalla virtual, dibujada como ventana flotante. Experimental. */
 class Pantalla {
   private static final int W = 1170, H = 600;
   private final Activity a;
@@ -30,7 +29,6 @@ class Pantalla {
 
   Pantalla(Activity a, FrameLayout root) { this.a = a; this.root = root; }
 
-  /** Devuelve "" si se puede intentar, o el motivo por el que no. */
   String check() {
     try {
       if (!Shizuku.pingBinder()) return "Shizuku no está iniciado";
@@ -52,8 +50,12 @@ class Pantalla {
       public void onSurfaceTextureAvailable(SurfaceTexture t, int w, int h) {
         t.setDefaultBufferSize(W, H);
         DisplayManager m = (DisplayManager) a.getSystemService(Activity.DISPLAY_SERVICE);
-        // PRESENTATION | OWN_CONTENT_ONLY | DESTROY_CONTENT_ON_REMOVAL
-        display = m.createVirtualDisplay("vyro", W, H, 240, new Surface(t), 2 | 8 | 256);
+        try {
+          display = m.createVirtualDisplay("vyro", W, H, 240, new Surface(t), 2 | 8 | 256);
+        } catch (Exception e) {
+          say("No se pudo crear pantalla virtual: " + e.getMessage());
+          return;
+        }
         run("am", "start", "--display", id(), "-f", "0x18000000", "-n", c.flattenToString());
       }
       public void onSurfaceTextureSizeChanged(SurfaceTexture t, int w, int h) {}
@@ -93,7 +95,6 @@ class Pantalla {
 
   void place(float cx, float cy, float width, float degrees, boolean visible) {
     if (view == null) return;
-    // Fuera de la vista se corre lejos: ocultarla destruiría la superficie
     view.setTranslationX(visible ? cx - W / 2f : 100000);
     view.setTranslationY(cy - H / 2f);
     view.setScaleX(width / W);
