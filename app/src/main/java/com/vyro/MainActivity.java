@@ -17,11 +17,14 @@ import android.util.Base64;
 import java.io.*;
 import java.util.*;
 import org.json.*;
+import rikka.shizuku.Shizuku;
 
 public class MainActivity extends Activity {
   private WebView web;
   private Pantalla pantalla;
   private ValueCallback<Uri[]> chooser;
+  private boolean loaded = false;
+  private final String token = UUID.randomUUID().toString();
 
   @Override public void onCreate(Bundle b) {
     super.onCreate(b);
@@ -39,9 +42,9 @@ public class MainActivity extends Activity {
       android.app.GameManager games = getSystemService(android.app.GameManager.class);
       if (games != null) games.setGameState(new android.app.GameState(false, android.app.GameState.MODE_GAMEPLAY_UNINTERRUPTIBLE));
     }
-    requestPermissions(android.os.Build.VERSION.SDK_INT >= 33
-        ? new String[]{Manifest.permission.CAMERA, "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO"}
-        : new String[]{Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
+
+    try { Shizuku.addRequestPermissionResultListener((code, result) -> {}); } catch (Throwable ignored) {}
+
     web = new WebView(this);
     web.getSettings().setJavaScriptEnabled(true);
     web.getSettings().setDomStorageEnabled(true);
@@ -52,14 +55,16 @@ public class MainActivity extends Activity {
         String path = r.getUrl().getPath();
         if (path.startsWith("/media/")) {
           if (!token.equals(r.getUrl().getQueryParameter("t"))) return null;
-          try { return new WebResourceResponse("image/jpeg", null, getContentResolver().openInputStream(
-              ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Long.parseLong(path.substring(7))))); }
-          catch (Exception e) { return null; }
+          try {
+            return new WebResourceResponse("image/jpeg", null, getContentResolver().openInputStream(
+                ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Long.parseLong(path.substring(7)))));
+          } catch (Exception e) { return null; }
         }
-        try { InputStream in = getAssets().open("index.html");
+        try {
+          InputStream in = getAssets().open("index.html");
           String html = new Scanner(in, "UTF-8").useDelimiter("\\A").next().replace("__TOKEN__", token);
-          return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(html.getBytes("UTF-8"))); }
-        catch (IOException e) { return null; }
+          return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(html.getBytes("UTF-8")));
+        } catch (IOException e) { return null; }
       }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
         if (!r.isForMainFrame() || "vyro.local".equals(r.getUrl().getHost())) return false;
@@ -80,14 +85,32 @@ public class MainActivity extends Activity {
       }
     });
     web.addJavascriptInterface(new Apps(), "Android");
+
     android.widget.FrameLayout root = new android.widget.FrameLayout(this);
     root.addView(web);
     pantalla = new Pantalla(this, root);
     setContentView(root);
+
+    if (hasCamera()) loadGame();
+    else requestPermissions(android.os.Build.VERSION.SDK_INT >= 33
+        ? new String[]{Manifest.permission.CAMERA, "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO"}
+        : new String[]{Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
+  }
+
+  private boolean hasCamera() {
+    return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+  }
+
+  private void loadGame() {
+    if (loaded || web == null) return;
+    loaded = true;
     web.loadUrl("https://vyro.local/");
   }
 
-  private final String token = UUID.randomUUID().toString();
+  @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+    super.onRequestPermissionsResult(code, perms, res);
+    if (code == 1) loadGame();
+  }
 
   class Apps {
     @JavascriptInterface public String apps(String t) {
