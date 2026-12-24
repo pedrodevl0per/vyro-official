@@ -26,6 +26,19 @@ public class MainActivity extends Activity {
   @Override public void onCreate(Bundle b) {
     super.onCreate(b);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    if (((android.os.PowerManager) getSystemService(POWER_SERVICE)).isSustainedPerformanceModeSupported())
+      getWindow().setSustainedPerformanceMode(true);
+    Display screen = getWindowManager().getDefaultDisplay();
+    Display.Mode best = screen.getMode();
+    for (Display.Mode m : screen.getSupportedModes())
+      if (m.getPhysicalWidth() == best.getPhysicalWidth() && m.getRefreshRate() > best.getRefreshRate()) best = m;
+    WindowManager.LayoutParams params = getWindow().getAttributes();
+    params.preferredDisplayModeId = best.getModeId();
+    getWindow().setAttributes(params);
+    if (android.os.Build.VERSION.SDK_INT >= 33) {
+      android.app.GameManager games = getSystemService(android.app.GameManager.class);
+      if (games != null) games.setGameState(new android.app.GameState(false, android.app.GameState.MODE_GAMEPLAY_UNINTERRUPTIBLE));
+    }
     requestPermissions(android.os.Build.VERSION.SDK_INT >= 33
         ? new String[]{Manifest.permission.CAMERA, "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO"}
         : new String[]{Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
@@ -123,6 +136,10 @@ public class MainActivity extends Activity {
           .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
       runOnUiThread(() -> startActivity(i));
     }
+    @JavascriptInterface public boolean hasGyro(String t) {
+      return ((android.hardware.SensorManager) getSystemService(SENSOR_SERVICE))
+          .getDefaultSensor(android.hardware.Sensor.TYPE_GYROSCOPE) != null;
+    }
     @JavascriptInterface public String floating(String t, String pkg) {
       if (!token.equals(t)) return "Sin permiso";
       String why = pantalla.check();
@@ -131,6 +148,15 @@ public class MainActivity extends Activity {
     }
     @JavascriptInterface public void place(String t, float x, float y, float w, float deg, boolean visible) {
       if (token.equals(t)) runOnUiThread(() -> pantalla.place(x, y, w, deg, visible));
+    }
+    @JavascriptInterface public void eye(String t, int n, float x, float y, float w, float deg, boolean visible) {
+      if (token.equals(t)) runOnUiThread(() -> pantalla.eye(n, x, y, w, deg, visible));
+    }
+    @JavascriptInterface public void flat(String t) {
+      if (token.equals(t)) runOnUiThread(() -> pantalla.flat());
+    }
+    @JavascriptInterface public void back(String t) {
+      if (token.equals(t)) pantalla.back();
     }
     @JavascriptInterface public void tap(String t, float u, float v) {
       if (token.equals(t)) pantalla.tap(u, v);

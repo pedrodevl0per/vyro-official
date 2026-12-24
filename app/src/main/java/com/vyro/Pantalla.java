@@ -23,6 +23,9 @@ class Pantalla {
   private final ExecutorService shell = Executors.newSingleThreadExecutor();
   private TextureView view;
   private VirtualDisplay display;
+  private final android.widget.ImageView[] eyes = new android.widget.ImageView[2];
+  private android.graphics.Bitmap frame;
+  private boolean stereo;
   private float downX, downY;
 
   Pantalla(Activity a, FrameLayout root) { this.a = a; this.root = root; }
@@ -55,7 +58,12 @@ class Pantalla {
       }
       public void onSurfaceTextureSizeChanged(SurfaceTexture t, int w, int h) {}
       public boolean onSurfaceTextureDestroyed(SurfaceTexture t) { return true; }
-      public void onSurfaceTextureUpdated(SurfaceTexture t) {}
+      public void onSurfaceTextureUpdated(SurfaceTexture t) {
+        if (!stereo || view == null) return;
+        if (frame == null) frame = android.graphics.Bitmap.createBitmap(780, 400, android.graphics.Bitmap.Config.ARGB_8888);
+        view.getBitmap(frame);
+        for (android.widget.ImageView e : eyes) if (e != null) e.invalidate();
+      }
     });
     view.setOnTouchListener((v, e) -> {
       if (e.getAction() == MotionEvent.ACTION_DOWN) { downX = e.getX(); downY = e.getY(); }
@@ -67,6 +75,14 @@ class Pantalla {
       return true;
     });
     root.addView(view, new FrameLayout.LayoutParams(W, H));
+    frame = android.graphics.Bitmap.createBitmap(780, 400, android.graphics.Bitmap.Config.ARGB_8888);
+    for (int n = 0; n < 2; n++) {
+      eyes[n] = new android.widget.ImageView(a);
+      eyes[n].setImageBitmap(frame);
+      eyes[n].setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+      eyes[n].setTranslationX(100000);
+      root.addView(eyes[n], new FrameLayout.LayoutParams(W, H));
+    }
   }
 
   private String id() { return display == null ? "0" : "" + display.getDisplay().getDisplayId(); }
@@ -85,7 +101,30 @@ class Pantalla {
     view.setRotation(degrees);
   }
 
+  void eye(int n, float cx, float cy, float width, float degrees, boolean visible) {
+    if (view == null || n < 0 || n > 1) return;
+    stereo = true;
+    view.setTranslationX(100000);
+    put(eyes[n], cx, cy, width, degrees, visible);
+  }
+
+  void flat() {
+    stereo = false;
+    for (View e : eyes) if (e != null) e.setTranslationX(100000);
+  }
+
+  private void put(View v, float cx, float cy, float width, float degrees, boolean visible) {
+    v.setTranslationX(visible ? cx - W / 2f : 100000);
+    v.setTranslationY(cy - H / 2f);
+    v.setScaleX(width / W);
+    v.setScaleY(width / W);
+    v.setRotation(degrees);
+  }
+
+  void back() { if (display != null) run("input", "-d", id(), "keyevent", "4"); }
+
   void close() {
+    for (int n = 0; n < 2; n++) if (eyes[n] != null) { root.removeView(eyes[n]); eyes[n] = null; }
     if (display != null) { display.release(); display = null; }
     if (view != null) { root.removeView(view); view = null; }
   }
