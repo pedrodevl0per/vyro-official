@@ -15,7 +15,7 @@ canvas{width:100%;height:100%;touch-action:none}
 #cfgPanel .row button{width:auto;flex:1}
 #cfgPanel .close{background:#a32;margin-top:16px}
 #cfgPanel .info{text-align:center;color:#aaa;font-size:14px;margin:8px 0}
-#err{position:fixed;inset:0;z-index:999;background:#300;color:#fff;padding:20px;font:14px monospace;white-space:pre-wrap;overflow:auto;display:none}
+#err{position:fixed;inset:0;z-index:999;background:#500;color:#fff;padding:20px;font:14px monospace;white-space:pre-wrap;overflow:auto;display:none}
 </style></head><body>
 <canvas id="c"></canvas><canvas id="gl"></canvas><video id="v" playsinline muted></video>
 <input id="file" type="file" accept="image/*" multiple hidden><input id="vfile" type="file" accept="video/*" hidden>
@@ -37,9 +37,12 @@ canvas{width:100%;height:100%;touch-action:none}
 </div></div>
 <div id="err"></div>
 <script>
-function showErr(e){const d=document.getElementById('err');d.style.display='block';d.textContent='ERROR:\n'+(e&&e.message?e.message:e)+'\n'+(e&&e.stack?e.stack:'');}
-window.onerror=function(m,s,l,c,e){showErr(m+' @'+l+':'+c);return true;};
-window.onunhandledrejection=function(ev){showErr(ev.reason);};
+// SCRIPT 1: solo el handler de errores. Si el SCRIPT 2 tiene error de sintaxis, este igual corre.
+window.onerror=function(m,s,l,c,e){var d=document.getElementById('err');if(d){d.style.display='block';d.textContent='ERROR DE JS:\n'+m+'\n@linea '+l+', col '+c+'\n\n'+(e&&e.stack?e.stack:'');}return true;};
+window.onunhandledrejection=function(ev){var d=document.getElementById('err');if(d){d.style.display='block';d.textContent='ERROR DE PROMESA:\n'+(ev.reason&&ev.reason.message?ev.reason.message:ev.reason)+'\n\n'+(ev.reason&&ev.reason.stack?ev.reason.stack:'');}};
+</script>
+<script>
+// SCRIPT 2: código principal
 const $=id=>document.getElementById(id),TOKEN='__TOKEN__',c=$('c'),g=c.getContext('2d');
 const v=$('v'),phone=/Android|iPhone/i.test(navigator.userAgent);
 const hasGL=(()=>{try{const t=document.createElement('canvas');return !!(t.getContext('webgl')||t.getContext('experimental-webgl'))}catch(e){return false}})();
@@ -67,6 +70,7 @@ function quatToBasis(q){
  const m10=2*(x*y+z*w),m11=1-2*(x*x+z*z),m12=2*(y*z-x*w);
  const m20=2*(x*z-y*w),m21=2*(y*z+x*w),m22=1-2*(x*x+y*y);
  return{R:[m00,-m20,m10],U:[m01,-m21,m11],F:[-m02,m22,-m12]}}
+let virtual=false;
 function basis(){
  if(sensor&&sensor[0]!=null&&!virtual){
   if(sensorRef===null)sensorRef=sensor[0];
@@ -161,8 +165,6 @@ let pk=null,pt=0,pdone=false;
 function pointing(now,a){if(!a||!a.point){pk=null;return}const[w,h]=size(),x=a.P[8][0],y=a.P[8][1],t=hit(x,y,w,h);a.x=x;a.y=y;
  const key=t?(t.b?t.b.t:t.n.type+t.part+(t.part=='body'?(t.u*4|0)+'-'+(t.q*6|0):'')):null;
  if(key!=pk){pk=key;pt=now;pdone=false}else if(key&&!pdone&&now-pt>800){pdone=true;byHand=true;press(x,y);byHand=false;drag=null}}
-let virtual=false;
-try{virtual=!!(window.Android&&Android.hasGyro&&!Android.hasGyro(TOKEN))}catch(e){virtual=false}
 let vy=0,vp=0,old_=null,lastFlow=0;
 const small=document.createElement('canvas');small.width=80;small.height=60;const sx_=small.getContext('2d',{willReadFrequently:true});
 function flow(now){if(!virtual||!cam||now-lastFlow<33)return;lastFlow=now;sx_.drawImage(v,0,0,80,60);const d=sx_.getImageData(0,0,80,60).data,Y=new Uint8Array(4800);
@@ -344,6 +346,7 @@ document.querySelectorAll('#cfgPanel button[data-act]').forEach(b=>{
   else if(act==='c3')paintColor='#f39';
   else if(act==='close'){$('cfgPanel').style.display='none'}
  }};
+try{virtual=!!(window.Android&&Android.hasGyro&&!Android.hasGyro(TOKEN))}catch(e){virtual=false}
 (async()=>{
  try{
   if(phone){
@@ -363,6 +366,6 @@ document.querySelectorAll('#cfgPanel button[data-act]').forEach(b=>{
     land=await m.HandLandmarker.createFromOptions(files,{baseOptions:{delegate:'GPU',modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:phone?1:2});msg='';
     mpm=m;fs_=files;if(seeing)loadObjects()}
    catch(e){msg='Manos no cargadas: '+e.message}}
- }catch(e){showErr(e)}
+ }catch(e){var d=document.getElementById('err');if(d){d.style.display='block';d.textContent='ERROR:\n'+e.message+'\n'+(e.stack||'');}}
 })();
 </script></body></html>
