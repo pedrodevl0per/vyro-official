@@ -2,7 +2,7 @@ plugins { id 'com.android.application' version '8.5.2' }
 android {
   namespace 'com.vyro'
   compileSdk 34
-  defaultConfig { applicationId 'com.vyro'; minSdk 26; targetSdk 34; versionCode 17; versionName "0.17" }
+  defaultConfig { applicationId 'com.vyro'; minSdk 26; targetSdk 34; versionCode 72; versionName "0.7.2" }
 }
 dependencies {
   implementation 'dev.rikka.shizuku:api:13.1.5'
