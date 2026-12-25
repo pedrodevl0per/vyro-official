@@ -65,7 +65,9 @@ public class MainActivity extends Activity {
             String mime = path.endsWith(".wasm") ? "application/wasm"
                 : path.endsWith(".mjs") || path.endsWith(".js") ? "application/javascript"
                 : "application/octet-stream";
-            return new WebResourceResponse(mime, null, in);
+            Map<String,String> h = new HashMap<>();
+            h.put("Access-Control-Allow-Origin","*");
+            return new WebResourceResponse(mime, null, 200, "OK", h, in);
           } catch (IOException e) { return null; }
         }
         try {
@@ -89,6 +91,10 @@ public class MainActivity extends Activity {
         if (chooser != null) chooser.onReceiveValue(null);
         chooser = cb;
         startActivityForResult(p.createIntent(), 2);
+        return true;
+      }
+      @Override public boolean onConsoleMessage(ConsoleMessage m) {
+        android.util.Log.e("VYRO", m.message() + " @" + m.lineNumber());
         return true;
       }
     });
