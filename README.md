@@ -1,4 +1,4 @@
-# VYRO 0.7.2 para Android
+# VYRO 0.7.3 para Android
 Subí el contenido a GitHub (incluida .github/workflows/apk.yml), pestaña Actions, descargá VYRO-apk.
 Requisitos: Android 8+ (minSdk 26), WebView actualizado. Funciona con o sin giroscopio.
 Sin internet: el juego, la cámara, la pizarra, la galería y el escaneo andan offline (los modelos se descargan al compilar).
