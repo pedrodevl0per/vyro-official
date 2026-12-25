@@ -100,6 +100,19 @@ public class MainActivity extends Activity {
         : new String[]{Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
   }
 
+  @Override protected void onPause() {
+    super.onPause();
+    if (web != null) { web.onPause(); web.pauseTimers(); }
+  }
+
+  @Override protected void onResume() {
+    super.onResume();
+    if (web != null) { web.resumeTimers(); web.onResume(); }
+    if (web != null) web.evaluateJavascript(
+        "(function(){var v=document.getElementById('v');if(v&&v.srcObject){var t=v.srcObject.getVideoTracks()[0];if(t)t.enabled=true;v.play().catch(function(){});}window.dispatchEvent(new Event('vyro-resume'));})()",
+        null);
+  }
+
   private boolean hasCamera() {
     return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
   }
