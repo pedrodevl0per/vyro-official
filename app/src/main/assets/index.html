@@ -33,6 +33,8 @@ canvas{width:100%;height:100%;touch-action:none}
 <button data-act="lock">Fijar vista (libera giroscopio)</button>
 <button data-act="game">Juego de basura: iniciar</button>
 <div class="row"><button data-act="c1">Color 1</button><button data-act="c2">Color 2</button><button data-act="c3">Color 3</button></div>
+<div class="row"><button data-act="q-low">Cámara 480p</button><button data-act="q-mid">Cámara 720p</button></div>
+<div class="row"><button data-act="q-high">Cámara 1080p</button><button data-act="q-auto">Auto (según celu)</button></div>
 <button data-act="close" class="close">Cerrar</button>
 </div></div>
 <div id="err"></div>
@@ -72,13 +74,13 @@ let virtual=false;
 function basis(){
  if(sensor&&sensor[0]!=null&&!virtual){
   if(sensorRef===null)sensorRef=sensor[0];
-  const alpha=(sensor[0]-sensorRef)*rad;
+  const alpha=(sensor[0]-sensorRef)*rad*0.85;
   const orient=(screen.orientation?screen.orientation.angle:0)*rad;
   return quatToBasis(deviceQuat(alpha,sensor[1]*rad,sensor[2]*rad,orient))}
  if(virtual&&gravValid&&phone)return virtualBasis();
  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
  return{R:[cy,-sy,0],U:[-sy*sp,-cy*sp,cp],F:[sy*cp,cy*cp,sp]}}
-let B=basis();
+let B=basis(),Bprev=null;
 const roll=()=>Math.atan2(B.R[2],B.U[2]);
 const heading=()=>Math.atan2(B.F[0],B.F[1]);
 const dir=(y,p,d=3)=>[d*Math.sin(y)*Math.cos(p),d*Math.cos(y)*Math.cos(p),d*Math.sin(p)];
@@ -269,7 +271,7 @@ function eye(w,h){
  drawDock(w,h);drawGame(w,h);drawHolos(w,h);
  g.strokeStyle='#ffffffaa';g.lineWidth=3;for(const a of hands){for(const f of[[0,1,2,3,4],[0,5,6,7,8],[9,10,11,12],[13,14,15,16],[0,17,18,19,20],[5,9,13,17]]){g.beginPath();f.forEach((k,i)=>g[i?'lineTo':'moveTo'](...a.P[k]));g.stroke()}
   g.fillStyle=a.pinch?'#3f9':'#fff';g.beginPath();g.arc(a.x,a.y,10,0,7);g.fill();if(a.point&&pk&&!pdone){g.beginPath();g.arc(a.x,a.y,22,0,6.3*Math.min(1,(performance.now()-pt)/1200));g.stroke()}}
- g.strokeStyle='#fff';g.beginPath();g.arc(w/2,h/2,6+dwell*14,0,7);g.stroke();text(msg||(phone?(sensor||virtual?'':'Sin datos del giroscopio'):'PC: tecla M para mirar con el mouse'),w/2,h*.94,14)}
+ text(msg||(phone?(sensor||virtual?'':'Sin datos del giroscopio'):'PC: tecla M para mirar con el mouse'),w/2,h*.94,14)}
 let glReady=false,glProg=null,glTex=null,glBuf=null;
 function initGL(){if(!gl||glReady)return;
  const vs='attribute vec2 a;varying vec2 uvL;void main(){uvL=a*.5+.5;gl_Position=vec4(a,0,1);}';
@@ -303,7 +305,7 @@ function renderGL(){if(!glReady||!stereo)return;
 let prev=0,lastFrame=0;
 function frame(now){
  requestAnimationFrame(frame);
- if(now-lastFrame<33)return; // 30 fps cap
+ if(now-lastFrame<33)return;
  lastFrame=now;
  const d=Math.min(phone?1.0:1.25,devicePixelRatio);
  let W=Math.round(innerWidth*d),H=Math.round(innerHeight*d);
@@ -314,7 +316,7 @@ function frame(now){
  if(off===null&&(sensor||virtual||!phone)){off=heading();recall()}
  const[w,h]=size();try{detect(now);objects(now);gameTick()}catch(e){msg='Error: '+e.message}
  if(phone&&stereo&&!lock&&!hands.length){const t=hit(w/2,h/2,w,h),key=t?(t.b?t.b.t:t.part=='x'?t.n.type:null):scan&&floorHit()?'piso'+heading().toFixed(1)+B.F[2].toFixed(1):null;
-  if(key!=aim){aim=key;dwell=0;fired=false}else if(key&&!fired){dwell+=(now-prev)/2000;if(dwell>=1){fired=true;dwell=0;press(w/2,h/2);drag=null}}if(!key)dwell=0}else dwell=0;
+  if(key!=aim){aim=key;dwell=0;fired=false}else if(key&&!fired){dwell+=(now-prev)/2500;if(dwell>=1){fired=true;dwell=0;press(w/2,h/2);drag=null}}if(!key)dwell=0}else dwell=0;
  tick++;if(now>prev)fps=fps*.9+100/(now-prev);
  prev=now;g.clearRect(0,0,c.width,c.height);
  for(let i=0;i<(stereo?2:1);i++){g.save();g.beginPath();g.rect(i*w,0,w,h);g.clip();g.translate(i*w+(stereo?(i?ipd:-ipd):0),0);EYE=stereo?(i?.05:-.05):0;eye(w,h);g.restore()}EYE=0;
@@ -322,8 +324,23 @@ function frame(now){
  if(stereo)renderGL();
  sync(w,h);
  text(Math.round(fps)+' FPS · cámara '+(cam?v.videoWidth+'x'+v.videoHeight:'NO'),110,20,13)}
-$('cfgBtn').onclick=()=>{$('infoTxt').textContent='IPD '+ipd+'  ·  Tamaño '+zoom.toFixed(1)+'  ·  Altura '+camH.toFixed(1)+'  ·  '+(stereo?'Visor':'Plano');$('cfgPanel').style.display='block'};
+$('cfgBtn').onclick=()=>{$('infoTxt').textContent='IPD '+ipd+'  ·  Tamaño '+zoom.toFixed(1)+'  ·  Altura '+camH.toFixed(1)+'  ·  '+(stereo?'Visor':'Plano')+'  ·  Cámara '+(v.videoWidth?v.videoWidth+'x'+v.videoHeight:'-');$('cfgPanel').style.display='block'};
 $('cfgPanel').onclick=e=>{if(e.target===$('cfgPanel')||e.target.dataset.act==='close'){$('cfgPanel').style.display='none'}};
+function applyQuality(q){
+ const md=navigator.mediaDevices;if(!md||!v.srcObject)return;
+ const track=v.srcObject.getVideoTracks()[0];if(!track)return;
+ const w={low:640,mid:1280,high:1920}[q]||1280;
+ const h=Math.round(w*9/16);
+ track.applyConstraints({width:{ideal:w},height:{ideal:h},frameRate:{ideal:30}}).catch(()=>{});
+ msg='Cámara '+q+' ('+w+'x'+h+')';
+}
+function autoQuality(){
+ const cores=navigator.hardwareConcurrency||4;
+ const mem=navigator.deviceMemory||4;
+ if(mem>=6&&cores>=8)applyQuality('high');
+ else if(mem>=3&&cores>=4)applyQuality('mid');
+ else applyQuality('low');
+}
 document.querySelectorAll('#cfgPanel button[data-act]').forEach(b=>{
  b.onclick=()=>{
   const act=b.dataset.act;
@@ -342,9 +359,14 @@ document.querySelectorAll('#cfgPanel button[data-act]').forEach(b=>{
   else if(act==='c1')paintColor='#fff';
   else if(act==='c2')paintColor='#3f9';
   else if(act==='c3')paintColor='#f39';
+  else if(act==='q-low')applyQuality('low');
+  else if(act==='q-mid')applyQuality('mid');
+  else if(act==='q-high')applyQuality('high');
+  else if(act==='q-auto')autoQuality();
   else if(act==='close'){$('cfgPanel').style.display='none'}
  }});
 try{virtual=!!(window.Android&&Android.hasGyro&&!Android.hasGyro(TOKEN))}catch(e){virtual=false}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&v.srcObject){v.play().catch(()=>{})}});
 (async()=>{
  try{
   if(phone){
