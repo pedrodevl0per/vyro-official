@@ -42,7 +42,6 @@ public class MainActivity extends Activity {
       android.app.GameManager games = getSystemService(android.app.GameManager.class);
       if (games != null) games.setGameState(new android.app.GameState(false, android.app.GameState.MODE_GAMEPLAY_UNINTERRUPTIBLE));
     }
-
     try { Shizuku.addRequestPermissionResultListener((code, result) -> {}); } catch (Throwable ignored) {}
 
     web = new WebView(this);
@@ -59,6 +58,15 @@ public class MainActivity extends Activity {
             return new WebResourceResponse("image/jpeg", null, getContentResolver().openInputStream(
                 ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Long.parseLong(path.substring(7)))));
           } catch (Exception e) { return null; }
+        }
+        if (path.startsWith("/mp/")) {
+          try {
+            InputStream in = getAssets().open("mediapipe/" + path.substring(4));
+            String mime = path.endsWith(".wasm") ? "application/wasm"
+                : path.endsWith(".mjs") || path.endsWith(".js") ? "application/javascript"
+                : "application/octet-stream";
+            return new WebResourceResponse(mime, null, in);
+          } catch (IOException e) { return null; }
         }
         try {
           InputStream in = getAssets().open("index.html");
