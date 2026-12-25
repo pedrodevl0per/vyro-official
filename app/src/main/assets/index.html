@@ -37,12 +37,10 @@ canvas{width:100%;height:100%;touch-action:none}
 </div></div>
 <div id="err"></div>
 <script>
-// SCRIPT 1: solo el handler de errores. Si el SCRIPT 2 tiene error de sintaxis, este igual corre.
 window.onerror=function(m,s,l,c,e){var d=document.getElementById('err');if(d){d.style.display='block';d.textContent='ERROR DE JS:\n'+m+'\n@linea '+l+', col '+c+'\n\n'+(e&&e.stack?e.stack:'');}return true;};
 window.onunhandledrejection=function(ev){var d=document.getElementById('err');if(d){d.style.display='block';d.textContent='ERROR DE PROMESA:\n'+(ev.reason&&ev.reason.message?ev.reason.message:ev.reason)+'\n\n'+(ev.reason&&ev.reason.stack?ev.reason.stack:'');}};
 </script>
 <script>
-// SCRIPT 2: código principal
 const $=id=>document.getElementById(id),TOKEN='__TOKEN__',c=$('c'),g=c.getContext('2d');
 const v=$('v'),phone=/Android|iPhone/i.test(navigator.userAgent);
 const hasGL=(()=>{try{const t=document.createElement('canvas');return !!(t.getContext('webgl')||t.getContext('experimental-webgl'))}catch(e){return false}})();
@@ -345,13 +343,14 @@ document.querySelectorAll('#cfgPanel button[data-act]').forEach(b=>{
   else if(act==='c2')paintColor='#3f9';
   else if(act==='c3')paintColor='#f39';
   else if(act==='close'){$('cfgPanel').style.display='none'}
- }};
+ }});
 try{virtual=!!(window.Android&&Android.hasGyro&&!Android.hasGyro(TOKEN))}catch(e){virtual=false}
 (async()=>{
  try{
   if(phone){
    addEventListener('deviceorientation',e=>{if(e.alpha!==null&&!virtual){sensor=[e.alpha,e.beta,e.gamma];if(sensorRef===null)sensorRef=e.alpha}});
    addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x===null)return;const l=Math.hypot(a.x,a.y,a.z)||1;grav=grav.map((v,i)=>v*.9+[-a.x/l,-a.y/l,-a.z/l][i]*.1);gravValid=true});
+  }
   initGL();
   try{const md=navigator.mediaDevices,size_={width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}};let st;
    try{st=await md.getUserMedia({video:{...size_,facingMode:phone?{exact:'environment'}:'user'}})}catch(e){if(!phone)throw e;
