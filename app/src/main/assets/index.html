@@ -162,7 +162,7 @@ async function loadObjects(){if(det||loading||!mpm)return;loading=true;try{det=a
 let pk=null,pt=0,pdone=false;
 function pointing(now,a){if(!a||!a.point){pk=null;return}const[w,h]=size(),x=a.P[8][0],y=a.P[8][1],t=hit(x,y,w,h);a.x=x;a.y=y;
  const key=t?(t.b?t.b.t:t.n.type+t.part+(t.part=='body'?(t.u*4|0)+'-'+(t.q*6|0):'')):null;
- if(key!=pk){pk=key;pt=now;pdone=false}else if(key&&!pdone&&now-pt>800){pdone=true;byHand=true;press(x,y);byHand=false;drag=null}}
+ if(key!=pk){pk=key;pt=now;pdone=false}else if(key&&!pdone&&now-pt>1200){pdone=true;byHand=true;press(x,y);byHand=false;drag=null}}
 let vy=0,vp=0,old_=null,lastFlow=0;
 const small=document.createElement('canvas');small.width=80;small.height=60;const sx_=small.getContext('2d',{willReadFrequently:true});
 function flow(now){if(!virtual||!cam||now-lastFlow<33)return;lastFlow=now;sx_.drawImage(v,0,0,80,60);const d=sx_.getImageData(0,0,80,60).data,Y=new Uint8Array(4800);
@@ -180,7 +180,7 @@ function virtualBasis(){const acc=Math.asin(Math.max(-1,Math.min(1,grav[2])));vp
  return{R:R.map((n,i)=>n*ca+U[i]*sa),U:U.map((n,i)=>n*ca-R[i]*sa),F:[sy*cp,cy*cp,sp]}}
 let ipd=+(localStorage.ipd||0),zoom=+(localStorage.zoom||1);
 if(zoom>1.2)zoom=1;
-function detect(now){if(!manos){hands=[];return}if(!land||!cam||now-last<(phone?(hands.length?220:600):50))return;last=now;
+function detect(now){if(!manos){hands=[];return}if(!land||!cam||now-last<(phone?(hands.length?150:400):50))return;last=now;
  const[w,h]=size(),[vw,vh]=cover(w,h),r=land.detectForVideo(v,now),old=hands;
  hands=r.landmarks.map((l,i)=>{const P=l.map(p=>[w/2+((phone?p.x:1-p.x)-.5)*vw,h/2+(p.y-.5)*vh]),d=(a,b)=>Math.hypot(P[a][0]-P[b][0],P[a][1]-P[b][1]),was=old[i]||{n:0};if(was.P)P.forEach((p,j)=>{p[0]=p[0]*.65+was.P[j][0]*.35;p[1]=p[1]*.65+was.P[j][1]*.35});const size0=d(0,9);
   const near=d(4,8)/size0<(was.pinch?.55:.38),n=near?was.n+1:0;
@@ -268,7 +268,7 @@ function eye(w,h){
   g.fillStyle='#202024e6';g.beginPath();g.arc(s[0],y+H*1.16,H*.11,0,7);g.fill();text('✕',s[0],y+H*1.16,H*.11);g.restore()}
  drawDock(w,h);drawGame(w,h);drawHolos(w,h);
  g.strokeStyle='#ffffffaa';g.lineWidth=3;for(const a of hands){for(const f of[[0,1,2,3,4],[0,5,6,7,8],[9,10,11,12],[13,14,15,16],[0,17,18,19,20],[5,9,13,17]]){g.beginPath();f.forEach((k,i)=>g[i?'lineTo':'moveTo'](...a.P[k]));g.stroke()}
-  g.fillStyle=a.pinch?'#3f9':'#fff';g.beginPath();g.arc(a.x,a.y,10,0,7);g.fill();if(a.point&&pk&&!pdone){g.beginPath();g.arc(a.x,a.y,22,0,6.3*Math.min(1,(performance.now()-pt)/800));g.stroke()}}
+  g.fillStyle=a.pinch?'#3f9':'#fff';g.beginPath();g.arc(a.x,a.y,10,0,7);g.fill();if(a.point&&pk&&!pdone){g.beginPath();g.arc(a.x,a.y,22,0,6.3*Math.min(1,(performance.now()-pt)/1200));g.stroke()}}
  g.strokeStyle='#fff';g.beginPath();g.arc(w/2,h/2,6+dwell*14,0,7);g.stroke();text(msg||(phone?(sensor||virtual?'':'Sin datos del giroscopio'):'PC: tecla M para mirar con el mouse'),w/2,h*.94,14)}
 let glReady=false,glProg=null,glTex=null,glBuf=null;
 function initGL(){if(!gl||glReady)return;
@@ -303,7 +303,7 @@ function renderGL(){if(!glReady||!stereo)return;
 let prev=0,lastFrame=0;
 function frame(now){
  requestAnimationFrame(frame);
- if(now-lastFrame<16)return;
+ if(now-lastFrame<33)return; // 30 fps cap
  lastFrame=now;
  const d=Math.min(phone?1.0:1.25,devicePixelRatio);
  let W=Math.round(innerWidth*d),H=Math.round(innerHeight*d);
@@ -314,7 +314,7 @@ function frame(now){
  if(off===null&&(sensor||virtual||!phone)){off=heading();recall()}
  const[w,h]=size();try{detect(now);objects(now);gameTick()}catch(e){msg='Error: '+e.message}
  if(phone&&stereo&&!lock&&!hands.length){const t=hit(w/2,h/2,w,h),key=t?(t.b?t.b.t:t.part=='x'?t.n.type:null):scan&&floorHit()?'piso'+heading().toFixed(1)+B.F[2].toFixed(1):null;
-  if(key!=aim){aim=key;dwell=0;fired=false}else if(key&&!fired){dwell+=(now-prev)/1600;if(dwell>=1){fired=true;dwell=0;press(w/2,h/2);drag=null}}if(!key)dwell=0}else dwell=0;
+  if(key!=aim){aim=key;dwell=0;fired=false}else if(key&&!fired){dwell+=(now-prev)/2000;if(dwell>=1){fired=true;dwell=0;press(w/2,h/2);drag=null}}if(!key)dwell=0}else dwell=0;
  tick++;if(now>prev)fps=fps*.9+100/(now-prev);
  prev=now;g.clearRect(0,0,c.width,c.height);
  for(let i=0;i<(stereo?2:1);i++){g.save();g.beginPath();g.rect(i*w,0,w,h);g.clip();g.translate(i*w+(stereo?(i?ipd:-ipd):0),0);EYE=stereo?(i?.05:-.05):0;eye(w,h);g.restore()}EYE=0;
@@ -352,7 +352,7 @@ try{virtual=!!(window.Android&&Android.hasGyro&&!Android.hasGyro(TOKEN))}catch(e
    addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x===null)return;const l=Math.hypot(a.x,a.y,a.z)||1;grav=grav.map((v,i)=>v*.9+[-a.x/l,-a.y/l,-a.z/l][i]*.1);gravValid=true});
   }
   initGL();
-  try{const md=navigator.mediaDevices,size_={width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}};let st;
+  try{const md=navigator.mediaDevices,size_={width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}};let st;
    try{st=await md.getUserMedia({video:{...size_,facingMode:phone?{exact:'environment'}:'user'}})}catch(e){if(!phone)throw e;
     st=await md.getUserMedia({video:true});const back=(await md.enumerateDevices()).find(d=>d.kind=='videoinput'&&/back|rear|trasera|environment/i.test(d.label));
     st.getTracks().forEach(t=>t.stop());if(!back)throw e;st=await md.getUserMedia({video:{...size_,deviceId:{exact:back.deviceId}}})}
