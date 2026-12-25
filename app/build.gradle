@@ -5,7 +5,7 @@ android {
   defaultConfig { applicationId 'com.vyro'; minSdk 26; targetSdk 34; versionCode 73; versionName "0.7.3" }
   signingConfigs {
     release {
-      storeFile file(System.getenv("KEYSTORE") ?: "vyro.jks")
+      storeFile rootProject.file(System.getenv("KEYSTORE") ?: "vyro.jks")
       storePassword System.getenv("KEYSTORE_PASSWORD") ?: ""
       keyAlias System.getenv("KEY_ALIAS") ?: ""
       keyPassword System.getenv("KEY_PASSWORD") ?: ""
