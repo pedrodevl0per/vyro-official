@@ -10,7 +10,8 @@
       <category android:name="android.intent.category.LAUNCHER"/>
     </intent>
   </queries>
-  <application android:appCategory="game" android:isGame="true" android:label="VYRO" android:largeHeap="true">
+  <application android:appCategory="game" android:isGame="true" android:label="VYRO"
+      android:icon="@drawable/ic_launcher" android:largeHeap="true">
     <activity android:name=".MainActivity" android:exported="true"
         android:screenOrientation="landscape"
         android:configChanges="orientation|screenSize|keyboardHidden"
