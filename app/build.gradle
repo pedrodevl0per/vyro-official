@@ -2,7 +2,21 @@ plugins { id 'com.android.application' version '8.5.2' }
 android {
   namespace 'com.vyro'
   compileSdk 34
-  defaultConfig { applicationId 'com.vyro'; minSdk 26; targetSdk 34; versionCode 72; versionName "0.7.2" }
+  defaultConfig { applicationId 'com.vyro'; minSdk 26; targetSdk 34; versionCode 73; versionName "0.7.3" }
+  signingConfigs {
+    release {
+      storeFile file(System.getenv("KEYSTORE") ?: "vyro.jks")
+      storePassword System.getenv("KEYSTORE_PASSWORD") ?: ""
+      keyAlias System.getenv("KEY_ALIAS") ?: ""
+      keyPassword System.getenv("KEY_PASSWORD") ?: ""
+    }
+  }
+  buildTypes {
+    release {
+      signingConfig signingConfigs.release
+      minifyEnabled false
+    }
+  }
 }
 dependencies {
   implementation 'dev.rikka.shizuku:api:13.1.5'
