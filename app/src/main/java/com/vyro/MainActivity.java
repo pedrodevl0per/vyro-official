@@ -59,17 +59,6 @@ public class MainActivity extends Activity {
                 ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, Long.parseLong(path.substring(7)))));
           } catch (Exception e) { return null; }
         }
-        if (path.startsWith("/mp/")) {
-          try {
-            InputStream in = getAssets().open("mediapipe/" + path.substring(4));
-            String mime = path.endsWith(".wasm") ? "application/wasm"
-                : path.endsWith(".mjs") || path.endsWith(".js") ? "application/javascript"
-                : "application/octet-stream";
-            Map<String,String> h = new HashMap<>();
-            h.put("Access-Control-Allow-Origin","*");
-            return new WebResourceResponse(mime, null, 200, "OK", h, in);
-          } catch (IOException e) { return null; }
-        }
         try {
           InputStream in = getAssets().open("index.html");
           String html = new Scanner(in, "UTF-8").useDelimiter("\\A").next().replace("__TOKEN__", token);
