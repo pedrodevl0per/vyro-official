@@ -351,8 +351,7 @@ try{virtual=!!(window.Android&&Android.hasGyro&&!Android.hasGyro(TOKEN))}catch(e
  try{
   if(phone){
    addEventListener('deviceorientation',e=>{if(e.alpha!==null&&!virtual){sensor=[e.alpha,e.beta,e.gamma];if(sensorRef===null)sensorRef=e.alpha}});
-   addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x===null)return;const l=Math.hypot(a.x,a.y,a.z)||1;
-    grav=grav.map((v,i)=>v*.9+[-a.x/l,-a.y/l,-a.z/l][i]*.1);gravValid=true})}
+   addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||a.x===null)return;const l=Math.hypot(a.x,a.y,a.z)||1;grav=grav.map((v,i)=>v*.9+[-a.x/l,-a.y/l,-a.z/l][i]*.1);gravValid=true});
   initGL();
   try{const md=navigator.mediaDevices,size_={width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}};let st;
    try{st=await md.getUserMedia({video:{...size_,facingMode:phone?{exact:'environment'}:'user'}})}catch(e){if(!phone)throw e;
